@@ -1,0 +1,38 @@
+mafs – Mathe-Symbole und Diagramme für Windows
+================================================
+
+Installieren
+------------
+1. Den Ordner "mafs" aus der ZIP-Datei irgendwohin entpacken (z. B. nach Dokumente).
+2. In dem Ordner mafs.exe starten.
+   Windows fragt beim ersten Start evtl. nach ("Der Computer wurde durch Windows geschützt"):
+   -> "Weitere Informationen" -> "Trotzdem ausführen".
+3. mafs sitzt danach unten rechts im Infobereich (Tray) und als kleines Fenster immer im Vordergrund.
+   Rechtsklick aufs Tray-Symbol -> "Mit Windows starten", wenn mafs immer da sein soll.
+
+Updates
+-------
+mafs schaut selbst nach neuen Versionen. Gibt es eine, leuchtet der •••-Knopf blau:
+im Menü auf "Update auf …" klicken – mafs lädt sie, ersetzt sich und startet neu.
+
+Bedienen
+--------
+- Kachel anklicken       -> Symbol wird dort eingefügt, wo du gerade schreibst (OneNote, Word, Google Docs, …)
+- Strg+Alt+V             -> mafs ein-/ausblenden
+- Bild ab                -> Suche (z. B. "element", "reelle", "pfeil")
+- Bild auf               -> hochstellen an/aus (OneNote, Word, Google Docs)
+- •••-Menü               -> Koordinatensystem, Venn-Diagramm, Relationsdiagramm, Wahrheitstabelle, Geometrie
+- Rechtsklick auf Kachel -> anheften, löschen, auf die Caps-Taste legen
+
+Kürzel beim Tippen (in jedem Programm)
+--------------------------------------
+  /in -> ∈    /R -> ℝ    /N -> ℕ    /sub -> ⊆    /cup -> ∪    /alpha -> α   (Suche mit "/" zeigt alle)
+  x_1 -> x₁   x^2 -> x²   2/3 + Leertaste -> ⅔   4_ -> 4̲   => -> ⇒   <=> -> ⇔
+  =>(Def. 2.28) -> Pfeil mit Begründung darüber (OneNote: als Formel, sonst hochgestellt)
+
+Diagramme: "In OneNote einfügen" / "Einfügen" legt ein Bild in das gerade aktive Programm.
+
+Hinweise
+--------
+- Läuft auf Windows 10/11 (ARM = Surface & Co., x64 = normale Intel/AMD-PCs).
+- Deine Daten (Verlauf, Einstellungen) liegen in %APPDATA%\mafs.
