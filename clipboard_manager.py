@@ -821,10 +821,10 @@ SYMBOL_NAMES = {
     "≤": "kleiner gleich",
     "∗": "Verknüpfung Stern",
     "∼\u20dd": "umkreiste Tilde Tilde im Kreis Verknüpfung Kreis",
-    "⊞": "Plus im Quadrat Quadrat Plus Verknüpfung Kasten",
+    "⊞": "Plus im Quadrat Quadrat Plus Verknüpfung Kasten Addition im Kasten",
     "⊟": "Minus im Quadrat Quadrat Minus Verknüpfung Kasten",
-    "⊠": "Mal im Quadrat Quadrat Kreuz Verknüpfung Kasten",
-    "⊡": "Punkt im Quadrat Quadrat Punkt Verknüpfung Kasten",
+    "⊠": "Mal im Quadrat Quadrat Kreuz Verknüpfung Kasten Multiplikation im Kasten mal Kasten",
+    "⊡": "Punkt im Quadrat Quadrat Punkt Verknüpfung Kasten Multiplikation im Kasten mal Kasten",
     "<\u20de": "kleiner im Kasten kleiner im Quadrat Quadrat Kasten Ordnung Relation",
     # weitere gängige Zeichen
     "ℂ": "komplexe Zahlen", "ℙ": "Primzahlen", "∀": "für alle Allquantor", "∃": "existiert Existenzquantor",
