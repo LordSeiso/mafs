@@ -14,7 +14,6 @@ import math
 import os
 import io
 import queue
-import html
 import re
 import sys
 import threading
@@ -467,6 +466,40 @@ def small_fraction(num, den):
 PLAIN_ARROWS = {"=>": "⇒", "<=>": "⇔", "==>": "⟹", "<==>": "⟺"}
 # „=(“ nur ohne Leerzeichen dazwischen (und nicht als Teil von <=, >=, != …): x = (a+b) bleibt normal
 _LABEL_RE = re.compile(r"(<==>|==>|<==|-->|<--|<=>|<->|=>|<=|->|<-|==|(?<![<>!:=])=|[⇔⇒⇐→←↔⟹⟸⟺⟶⟵])\(([^()]{1,30})$")
+# „=>(“ … noch ohne „)“ – man schreibt gerade die Begründung
+_OPEN_LABEL_RE = re.compile(r"(<==>|==>|<==|-->|<--|<=>|<->|=>|<=|->|<-|==|(?<![<>!:=])=|[⇔⇒⇐→←↔⟹⟸⟺⟶⟵])\([^()]{0,30}$")
+
+
+ENCLOSE = {"\u20de": "box", "\u20dd": "circle"}  # Zeichen + umschließendes Zeichen -> Rahmen/Kreis
+_ENCLOSED_RE = re.compile("(.)([\u20de\u20dd])")
+
+
+def enclosed_mathml(text, plain_tag="mtext"):
+    """Text -> MathML; „<⃞“ / „∼⃝“ werden zu normal großem Zeichen mit Rahmen bzw. Kreis."""
+    import html as _html
+    out, pos = [], 0
+    for m in _ENCLOSED_RE.finditer(text):
+        if m.start() > pos:
+            out.append(f"<mml:{plain_tag}>{_html.escape(text[pos:m.start()])}</mml:{plain_tag}>")
+        out.append(f'<mml:menclose notation="{ENCLOSE[m.group(2)]}"><mml:mo>{_html.escape(m.group(1))}</mml:mo>'
+                   '</mml:menclose>')
+        pos = m.end()
+    if pos < len(text):
+        out.append(f"<mml:{plain_tag}>{_html.escape(text[pos:])}</mml:{plain_tag}>")
+    return "<mml:mrow>" + "".join(out) + "</mml:mrow>" if len(out) != 1 else out[0]
+
+
+def enclosed_html(text):
+    """Für Word/Google Docs & Co.: Zeichen mit Rahmen als HTML (normal groß, dünner Rahmen)."""
+    import html as _html
+    out, pos = [], 0
+    for m in _ENCLOSED_RE.finditer(text):
+        out.append(_html.escape(text[pos:m.start()]))
+        radius = "50%" if m.group(2) == "\u20dd" else "0"
+        out.append(f'<span style="border:1px solid currentColor;border-radius:{radius};padding:0 2px">'
+                   f'{_html.escape(m.group(1))}</span>')
+        pos = m.end()
+    return "".join(out) + _html.escape(text[pos:])
 
 
 def set_clipboard_mathml(symbol, label=None, inner=None):
@@ -475,7 +508,7 @@ def set_clipboard_mathml(symbol, label=None, inner=None):
     import html as _html
     label = label.replace("~", "∼") if label else label  # „~“ ist in OneNote-Formeln ein Leerzeichen
     if inner is None:
-        inner = (f'<mml:mover><mml:mo>{_html.escape(symbol)}</mml:mo><mml:mtext>{_html.escape(label)}</mml:mtext></mml:mover>'
+        inner = (f'<mml:mover><mml:mo>{_html.escape(symbol)}</mml:mo>{enclosed_mathml(label)}</mml:mover>'
                  if label else f'<mml:mo>{_html.escape(symbol)}</mml:mo>')
     mml = (f'<mml:math xmlns:mml="http://www.w3.org/1998/Math/MathML">{inner}</mml:math>').encode("utf-8") + b"\0"
     text = symbol.encode("utf-16-le") + b"\0\0"  # nur das Symbol als Ersatz – sonst nimmt OneNote den Text
@@ -5301,17 +5334,16 @@ class Mafs(ctk.CTk):
 
     def _emit(self, delete, text, script=None):
         """delete Zeichen löschen, text tippen; die auslösende Taste wird verschluckt."""
-        if ("\u20dd" in text or "\u20de" in text) and process_name(user32.GetForegroundWindow()) in ONENOTE_APPS:
+        if ("\u20dd" in text or "\u20de" in text) and not _OPEN_LABEL_RE.search(self._typed) and process_name(user32.GetForegroundWindow()) in ONENOTE_APPS:
             # Zeichen mit umschließendem Kreis (∼⃝): als Formel einfügen -> Cambria Math setzt es in den Kreis
             # Taste durchlassen und danach alles zusammen löschen (wie beim Pfeil mit Begründung – zuverlässiger)
             self._typed = ""
             self._held = ""
             self.after(3000, self._release_held)
             sym = text.strip()
-            # Zeichen im Kasten: OneNote-Rahmen um das normale Zeichen (normal groß statt riesigem ⃞)
-            boxed = (f'<mml:menclose notation="box"><mml:mo>{html.escape(sym.replace("\u20de", ""))}</mml:mo>'
-                     '</mml:menclose>') if "\u20de" in sym else None
-            self.after(20, lambda: self._insert_labeled_arrow(delete + 1, sym, None, inner=boxed))
+            # Zeichen im Kasten/Kreis: OneNote-Rahmen um das normale Zeichen (normal groß statt riesigem ⃞)
+            self.after(20, lambda: self._insert_labeled_arrow(delete + 1, sym, None,
+                                                              inner=enclosed_mathml(sym, "mo")))
             if text.endswith(" "):
                 self.after(450, lambda: send_input(_unicode(" ")))
             return False
@@ -5569,12 +5601,28 @@ class Mafs(ctk.CTk):
         if clip.action == "calibri":
             self.apply_calibri(clip)
             return
-        self._set_clipboard(clip.text)
         clip.tile.flash()
-        self._typed = (self._typed + clip.text)[-48:]
         target = self.target_hwnd
         if target and user32.IsWindow(target) and user32.GetForegroundWindow() != target:
             user32.SetForegroundWindow(target)
+        if _ENCLOSED_RE.search(clip.text):
+            in_label = _OPEN_LABEL_RE.search(self._typed)
+            self._typed = (self._typed + clip.text)[-48:]
+            if target and process_name(target) in ONENOTE_APPS:
+                if in_label:  # in der Begründung über einem Pfeil: als Text, wird beim „)“ mit umgewandelt
+                    self.after(40, lambda: type_text(clip.text))
+                else:
+                    self.after(40, lambda: self._insert_labeled_arrow(0, clip.text, None,
+                                                                      inner=enclosed_mathml(clip.text, "mo")))
+            else:
+                set_clipboard_fragment(clip.text, enclosed_html(clip.text))
+                self.known_seq = user32.GetClipboardSequenceNumber()
+                self.after(40, send_ctrl_v)
+            if self.hide_after_paste:
+                self.after(120, self.hide)
+            return
+        self._set_clipboard(clip.text)
+        self._typed = (self._typed + clip.text)[-48:]
         if target and clip.html and process_name(target) in ONENOTE_APPS:
             set_clipboard_fragment(clip.text, clip.html)  # mit Originalformatierung (Tief-/Hochgestelltes)
             self.known_seq = user32.GetClipboardSequenceNumber()
