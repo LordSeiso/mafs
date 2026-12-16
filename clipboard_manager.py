@@ -14,6 +14,7 @@ import math
 import os
 import io
 import queue
+import html
 import re
 import sys
 import threading
@@ -5306,7 +5307,11 @@ class Mafs(ctk.CTk):
             self._typed = ""
             self._held = ""
             self.after(3000, self._release_held)
-            self.after(20, lambda: self._insert_labeled_arrow(delete + 1, text.strip(), None))
+            sym = text.strip()
+            # Zeichen im Kasten: OneNote-Rahmen um das normale Zeichen (normal groß statt riesigem ⃞)
+            boxed = (f'<mml:menclose notation="box"><mml:mo>{html.escape(sym.replace("\u20de", ""))}</mml:mo>'
+                     '</mml:menclose>') if "\u20de" in sym else None
+            self.after(20, lambda: self._insert_labeled_arrow(delete + 1, sym, None, inner=boxed))
             if text.endswith(" "):
                 self.after(450, lambda: send_input(_unicode(" ")))
             return False
