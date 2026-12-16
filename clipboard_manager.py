@@ -5137,6 +5137,8 @@ class Mafs(ctk.CTk):
             if info.vkCode == VK_CAPITAL and real and self.caps_text and not self._mafs_in_front():
                 if wparam in (WM_KEYDOWN, WM_SYSKEYDOWN):
                     send_input(_unicode(self.caps_text))
+                    # mitzählen: sonst fehlt das Zeichen z. B. in der Begründung über einem Pfeil (=>(Def ⊞))
+                    self._typed = (self._typed + self.caps_text)[-48:]
                 return 1  # Feststelltaste schaltet nicht um, sondern fügt den eigenen Text ein
             if info.vkCode in ARROW_PAN and real and self._arrows_for_coords():
                 if wparam in (WM_KEYDOWN, WM_SYSKEYDOWN):
