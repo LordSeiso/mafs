@@ -1,8 +1,0 @@
-dist/
-build/
-release/
-backup/
-vorherige_version/
-__pycache__/
-*.spec
-*.pyc
