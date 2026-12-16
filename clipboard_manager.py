@@ -879,7 +879,7 @@ SHORTCUTS = {
     "/sub": "⊆", "/sup": "⊇", "/ssub": "⊊", "/ssup": "⊋", "/cup": "∪", "/cap": "∩", "/setminus": "\\",
     "/neq": "≠", "/leq": "≤", "/geq": "≥", "/approx": "≈", "/equiv": "≡", "/not": "¬", "/and": "∧", "/or": "∨",
     "/all": "⋀", "/ex": "⋁", "/forall": "∀", "/exists": "∃", "/to": "→", "/gets": "←", "/impl": "⇒", "/iff": "⇔",
-    "/mapsto": "↦", "/circ": "∘", "/inv": "⁻¹", "/inf": "∞", "/sum": "∑", "/prod": "∏", "/int": "∫", "/partial": "∂",
+    "/mapsto": "↦", "/circ": "∘", "/Inv": "⁻¹", "/oo": "∞", "/sum": "∑", "/prod": "∏", "/Int": "∫", "/partial": "∂",
     "/nabla": "∇", "/sqrt": "√", "/pm": "±", "/cdot": "·", "/times": "×", "/div": "÷", "/deg": "°", "/ast": "∗",
     "/alpha": "α", "/beta": "β", "/gamma": "γ", "/delta": "δ", "/epsilon": "ε", "/zeta": "ζ", "/eta": "η",
     "/theta": "θ", "/iota": "ι", "/kappa": "κ", "/lambda": "λ", "/mu": "μ", "/nu": "ν", "/xi": "ξ", "/pi": "π",
