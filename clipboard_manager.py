@@ -332,6 +332,10 @@ def replace_typed(count, text):
     send_input(_tap(VK_BACK) * count + _unicode(text))
 
 
+# Programme zum Programmieren: dort bleibt * ein Stern
+CODE_APPS = {"windowsterminal.exe", "cmd.exe", "powershell.exe", "pwsh.exe", "code.exe", "python.exe", "pythonw.exe",
+             "idle.exe", "pycharm64.exe", "idea64.exe", "devenv.exe", "notepad++.exe", "wt.exe", "conhost.exe",
+             "openconsole.exe", "excel.exe", "claude.exe"}
 BROWSER_APPS = {"chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "arc.exe"}
 
 
@@ -5278,6 +5282,10 @@ class Mafs(ctk.CTk):
                 self.after(3000, self._release_held)  # Sicherung: nie Tasten festhalten
                 self.after(20, lambda: self._insert_labeled_arrow(delete + 1, symbol, label))
                 return False
+
+        # * -> · (Malpunkt), außer in Programmier-/Konsolenprogrammen und Excel
+        if char == "*" and auto and process_name(user32.GetForegroundWindow()) not in CODE_APPS:
+            return self._emit(0, "·")
 
         # => ohne Klammer -> ⇒ (sobald das nächste Zeichen zeigt, dass weder „(“ noch ein längerer Pfeil kommt)
         if auto and char != "(":
