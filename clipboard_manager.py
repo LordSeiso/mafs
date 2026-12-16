@@ -791,6 +791,7 @@ SYMBOL_NAMES = {
     "⊟": "Minus im Quadrat Quadrat Minus Verknüpfung Kasten",
     "⊠": "Mal im Quadrat Quadrat Kreuz Verknüpfung Kasten",
     "⊡": "Punkt im Quadrat Quadrat Punkt Verknüpfung Kasten",
+    "<\u20de": "kleiner im Kasten kleiner im Quadrat Quadrat Kasten Ordnung Relation",
     # weitere gängige Zeichen
     "ℂ": "komplexe Zahlen", "ℙ": "Primzahlen", "∀": "für alle Allquantor", "∃": "existiert Existenzquantor",
     "∄": "existiert nicht", "∧": "und Konjunktion", "∨": "oder Disjunktion", "⊕": "exklusives oder xor",
@@ -904,7 +905,7 @@ SHORTCUTS = {
     "/rho": "ρ", "/sigma": "σ", "/tau": "τ", "/phi": "φ", "/chi": "χ", "/psi": "ψ", "/omega": "ω",
     "/Gamma": "Γ", "/Delta": "Δ", "/Theta": "Θ", "/Lambda": "Λ", "/Pi": "Π", "/Sigma": "Σ", "/Phi": "Φ",
     "/Psi": "Ψ", "/Omega": "Ω", "/otilde": "∼\u20dd", "/sim": "∼",
-    "/splus": "⊞", "/sminus": "⊟", "/stimes": "⊠", "/sdot": "⊡",
+    "/splus": "⊞", "/sminus": "⊟", "/stimes": "⊠", "/sdot": "⊡", "/slt": "<\u20de",
 }
 SHORTCUT_OF = {}
 for _key, _symbol in SHORTCUTS.items():
@@ -5299,7 +5300,7 @@ class Mafs(ctk.CTk):
 
     def _emit(self, delete, text, script=None):
         """delete Zeichen löschen, text tippen; die auslösende Taste wird verschluckt."""
-        if "\u20dd" in text and process_name(user32.GetForegroundWindow()) in ONENOTE_APPS:
+        if ("\u20dd" in text or "\u20de" in text) and process_name(user32.GetForegroundWindow()) in ONENOTE_APPS:
             # Zeichen mit umschließendem Kreis (∼⃝): als Formel einfügen -> Cambria Math setzt es in den Kreis
             # Taste durchlassen und danach alles zusammen löschen (wie beim Pfeil mit Begründung – zuverlässiger)
             self._typed = ""
