@@ -4836,7 +4836,9 @@ class Mafs(ctk.CTk):
         self._shown = []               # aktuell angezeigte Clips (gefiltert + Vorschläge)
         self._jump_origin = None       # (x, y, war_sichtbar) solange das Fenster zur Maus gesprungen ist
         self.caps_text = ""             # Text für die Feststelltaste ("" = normale Feststelltaste)
-        self.auto_fractions = True       # 2/3 + Leertaste -> ⅔
+        self.auto_fractions = True       # 2/3 + Leertaste -> ⅔ (Einstellungen)
+        self.auto_mult = True            # * -> · (Einstellungen)
+        self.caps_enabled = True         # Caps-Taste fügt caps_text ein (Einstellungen)
         self.calibri_after_enter = True  # OneNote: nach Enter hinter ∈ & Co. wieder Calibri
         self._held = None                # während eine Formel eingefügt wird: zurückgehaltene Tasten (Text)
         self._coords_rect = None         # Bildschirmbereich des Koordinatensystems (für Pfeiltasten)
@@ -4975,7 +4977,22 @@ class Mafs(ctk.CTk):
                                 font=ctk.CTkFont(size=12), command=lambda v=view: self.open_view(v))
             btn.pack(padx=4, pady=(4, 0))
             self.view_btns.append(btn)
-        ctk.CTkFrame(self.popover, height=4, fg_color="transparent").pack()  # Abstand unten
+        # Einstellungen: aufklappbar, mit Schaltern
+        ctk.CTkFrame(self.popover, height=1, fg_color="#333333").pack(fill="x", padx=8, pady=(6, 0))
+        self.settings_btn = ctk.CTkButton(self.popover, text="⚙  Einstellungen  ▸", anchor="w", width=180, height=30,
+                                          corner_radius=6, fg_color="transparent", hover_color="#2E2E2E",
+                                          text_color=TEXT, font=ctk.CTkFont(size=12), command=self.toggle_settings)
+        self.settings_btn.pack(padx=4, pady=(4, 0))
+        self.settings_frame = ctk.CTkFrame(self.popover, fg_color="transparent")
+        self.setting_switches = {}
+        for key, text in (("caps_enabled", "Caps-Taste"), ("auto_mult", "* → Malpunkt ·"),
+                          ("auto_fractions", "Brüche automatisch")):
+            sw = ctk.CTkSwitch(self.settings_frame, text=text, width=180, font=ctk.CTkFont(size=12), text_color=TEXT,
+                               progress_color=ACCENT, command=lambda k=key: self.toggle_setting(k))
+            sw.pack(anchor="w", padx=14, pady=(6, 0))
+            self.setting_switches[key] = sw
+        self.popover_pad = ctk.CTkFrame(self.popover, height=4, fg_color="transparent")
+        self.popover_pad.pack()  # Abstand unten
         self.bind_all("<ButtonPress-1>", self._click_outside_popover, add="+")
 
     def _add_resize_edges(self):
@@ -5138,7 +5155,7 @@ class Mafs(ctk.CTk):
                 if wparam in (WM_KEYDOWN, WM_SYSKEYDOWN):
                     self.events.put("search")
                 return 1  # Bild ab gehört mafs
-            if info.vkCode == VK_CAPITAL and real and self.caps_text and not self._mafs_in_front():
+            if info.vkCode == VK_CAPITAL and real and self.caps_text and self.caps_enabled and not self._mafs_in_front():
                 if wparam in (WM_KEYDOWN, WM_SYSKEYDOWN):
                     send_input(_unicode(self.caps_text))
                     # mitzählen: sonst fehlt das Zeichen z. B. in der Begründung über einem Pfeil (=>(Def ⊞))
@@ -5209,7 +5226,7 @@ class Mafs(ctk.CTk):
                 self.after(80, self._calibri_after_enter)
             self._reset_typing()
             return False
-        auto = self.auto_fractions
+        auto = True  # Pfeile, Kürzel usw. immer an; Brüche/Malpunkt haben eigene Schalter
         shift = user32.GetAsyncKeyState(VK_SHIFT) & 0x8000
         dead_caret = vk == 0xDC and not shift and not alt  # deutsche Tottaste ^
         char = " " if vk == VK_SPACE else ("^" if dead_caret else key_to_char(vk, info.scanCode))
@@ -5284,7 +5301,7 @@ class Mafs(ctk.CTk):
                 return False
 
         # * -> · (Malpunkt), außer in Programmier-/Konsolenprogrammen und Excel
-        if char == "*" and auto and process_name(user32.GetForegroundWindow()) not in CODE_APPS:
+        if char == "*" and self.auto_mult and process_name(user32.GetForegroundWindow()) not in CODE_APPS:
             return self._emit(0, "·")
 
         # => ohne Klammer -> ⇒ (sobald das nächste Zeichen zeigt, dass weder „(“ noch ein längerer Pfeil kommt)
@@ -5323,7 +5340,7 @@ class Mafs(ctk.CTk):
         # Leertaste: Brüche (2/3 -> ⅔) und übrige Fälle wie bisher
         if char == " ":
             token = self._typed.rsplit(" ", 1)[-1]
-            frac = _VAR_FRACTION.fullmatch(token) if auto else None
+            frac = _VAR_FRACTION.fullmatch(token) if self.auto_fractions else None
             if frac and not (frac.group(1).replace(",", "").isdigit() and frac.group(2).replace(",", "").isdigit()):
                 num, den = frac.group(1), frac.group(2)
                 if process_name(user32.GetForegroundWindow()) in ONENOTE_APPS:
@@ -5336,7 +5353,7 @@ class Mafs(ctk.CTk):
                 small = small_fraction(num, den)
                 if small:
                     return self._emit(len(token), small + " ")
-            symbol = SHORTCUTS.get(token) or ((unicode_fraction(token) or script_token(token)) if auto else None)
+            symbol = SHORTCUTS.get(token) or (((self.auto_fractions and unicode_fraction(token)) or script_token(token)) if auto else None)
             if symbol:
                 return self._emit(len(token), symbol + " ")
         self._typed = (self._typed + char)[-48:]
@@ -6329,6 +6346,15 @@ class Mafs(ctk.CTk):
             btn.configure(text=text)
         for btn in self.view_btns:
             btn.configure(width=180, height=30)
+        if self.settings_frame.winfo_ismapped():  # Einstellungen beim Öffnen zugeklappt
+            self.settings_frame.pack_forget()
+            self.settings_btn.configure(text="⚙  Einstellungen  ▸")
+        self._place_popover()
+        self._pop_win.deiconify()
+        self._pop_win.lift()
+        self._style_popup_window()
+
+    def _place_popover(self):
         self.popover.update_idletasks()
         w, h = self.popover.winfo_reqwidth(), self.popover.winfo_reqheight()
         btn = self.menu_btn
@@ -6344,9 +6370,6 @@ class Mafs(ctk.CTk):
             if y + h > area.bottom - 4:  # unten kein Platz: über dem Knopf öffnen
                 y = max(area.top + 4, btn.winfo_rooty() - h - 2)
         self._pop_win.geometry(f"{w}x{h}+{x}+{y}")
-        self._pop_win.deiconify()
-        self._pop_win.lift()
-        self._style_popup_window()
 
     def _style_popup_window(self):
         """Dropdown-Fenster: kein Fokus-Klau, kein Taskleisten-Eintrag, runde Ecken."""
@@ -6393,9 +6416,22 @@ class Mafs(ctk.CTk):
         self._return_focus()
         return "break"
 
-    def toggle_fractions(self):
-        self.auto_fractions = not self.auto_fractions
-        self._close_popover()
+    def toggle_settings(self):
+        """Einstellungen im Dropdown auf-/zuklappen."""
+        if self.settings_frame.winfo_ismapped():
+            self.settings_frame.pack_forget()
+            self.settings_btn.configure(text="⚙  Einstellungen  ▸")
+        else:
+            for key, sw in self.setting_switches.items():
+                sw.select() if getattr(self, key) else sw.deselect()
+            caps = self.setting_switches["caps_enabled"]
+            caps.configure(text=f"Caps-Taste ({self.caps_text})" if self.caps_text else "Caps-Taste (nichts belegt)")
+            self.settings_frame.pack(fill="x", before=self.popover_pad, pady=(0, 4))
+            self.settings_btn.configure(text="⚙  Einstellungen  ▾")
+        self._place_popover()
+
+    def toggle_setting(self, key):
+        setattr(self, key, bool(self.setting_switches[key].get()))
         self._save_later()
 
     def _close_popover(self):
@@ -6541,7 +6577,10 @@ class Mafs(ctk.CTk):
         if isinstance(data.get("max_height"), int):
             self.max_height = data["max_height"]
         self.caps_text = str(data.get("caps", ""))
-        self.auto_fractions = True       # immer an (kein Schalter mehr)
+        settings = data.get("settings", {}) if isinstance(data.get("settings"), dict) else {}
+        self.auto_fractions = bool(settings.get("fractions", True))
+        self.auto_mult = bool(settings.get("mult", True))
+        self.caps_enabled = bool(settings.get("caps", True))
         self.calibri_after_enter = True
 
     def _save_later(self):
@@ -6556,6 +6595,7 @@ class Mafs(ctk.CTk):
                          if self._jump_origin else self.wm_geometry()),
             "max_height": self.max_height,
             "caps": self.caps_text,
+            "settings": {"fractions": self.auto_fractions, "mult": self.auto_mult, "caps": self.caps_enabled},
             "coords": self.coords.dump(),
             "venn": self.venn.dump(),
             "relation": self.relation.dump(),
