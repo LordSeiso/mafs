@@ -1,3 +1,13 @@
+## mafs 1.0.1
+
+- .gitignore entfernt
+- /in sofort zu ∈: /inf -> /oo, /int -> /Int, /inv -> /Inv
+- Text über = : =(Begründung) ohne Leerzeichen
+- Automatische Releases alle 3 Tage; release.py ohne persönliche Pfade
+- Brüche mit Variablen: a/b + Leertaste wird in OneNote zum echten Bruch, sonst klein (ˣ⁄₂)
+- Neues Symbol: Kleiner im Kasten (<⃞), Kürzel /slt
+- Kleiner im Kasten in OneNote als normal großes < mit Rahmen
+
 ## mafs 1.0.0
 
 Erste öffentliche Version.

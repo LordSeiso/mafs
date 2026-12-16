@@ -62,7 +62,7 @@ ctk.CTkEntry.__init__ = _entry_init
 
 APP_NAME = "mafs"
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 GITHUB_REPO = "LordSeiso/mafs"  # wird beim Veröffentlichen gesetzt
 UPDATE_CHECK_HOURS = 6
 
