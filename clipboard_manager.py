@@ -447,18 +447,35 @@ CF_MATHML = user32.RegisterClipboardFormatW("MathML")
 CF_MATHML_P = user32.RegisterClipboardFormatW("MathML Presentation")
 LABEL_ARROWS = {"<==>": "⟺", "==>": "⟹", "<==": "⟸", "-->": "⟶", "<--": "⟵", "<=>": "⇔", "=>": "⇒", "<=": "⇐", "->": "→", "<-": "←", "<->": "↔", "==": "=", "=": "=",
                 "⇔": "⇔", "⇒": "⇒", "⇐": "⇐", "→": "→", "←": "←", "↔": "↔"}
+# Brüche mit Variablen: Zähler/Nenner = Zahl oder höchstens 2 Buchstaben (x/2, a/b, dx/dt, km/h – nicht „und/oder“)
+_VAR_FRACTION = re.compile(r"([A-Za-z]{1,2}|\d+(?:,\d+)?)/([A-Za-z]{1,2}|\d+(?:,\d+)?)")
+
+
+def _mfrac(num, den):
+    tag = lambda t: f"<mml:mn>{t}</mml:mn>" if t.replace(",", "").isdigit() else f"<mml:mi>{t}</mml:mi>"
+    return f"<mml:mfrac>{tag(num)}{tag(den)}</mml:mfrac>"
+
+
+def small_fraction(num, den):
+    """'x/y' -> 'ˣ⁄ᵧ' (nur wenn alle Zeichen hoch/tief existieren), sonst None."""
+    if all(c in mapping_keys(SUP_MAP) for c in num) and all(c in mapping_keys(SUB_MAP) for c in den):
+        return num.translate(SUP_MAP) + "⁄" + den.translate(SUB_MAP)
+    return None
+
+
 PLAIN_ARROWS = {"=>": "⇒", "<=>": "⇔", "==>": "⟹", "<==>": "⟺"}
 # „=(“ nur ohne Leerzeichen dazwischen (und nicht als Teil von <=, >=, != …): x = (a+b) bleibt normal
 _LABEL_RE = re.compile(r"(<==>|==>|<==|-->|<--|<=>|<->|=>|<=|->|<-|==|(?<![<>!:=])=|[⇔⇒⇐→←↔⟹⟸⟺⟶⟵])\(([^()]{1,30})$")
 
 
-def set_clipboard_mathml(symbol, label=None):
+def set_clipboard_mathml(symbol, label=None, inner=None):
     """Formel als MathML (OneNote baut daraus eine Formel in Cambria Math) + Symbol als Text-Ersatz.
     label: Beschriftung über dem Symbol (Pfeil mit Begründung); ohne label nur das Symbol."""
     import html as _html
     label = label.replace("~", "∼") if label else label  # „~“ ist in OneNote-Formeln ein Leerzeichen
-    inner = (f'<mml:mover><mml:mo>{_html.escape(symbol)}</mml:mo><mml:mtext>{_html.escape(label)}</mml:mtext></mml:mover>'
-             if label else f'<mml:mo>{_html.escape(symbol)}</mml:mo>')
+    if inner is None:
+        inner = (f'<mml:mover><mml:mo>{_html.escape(symbol)}</mml:mo><mml:mtext>{_html.escape(label)}</mml:mtext></mml:mover>'
+                 if label else f'<mml:mo>{_html.escape(symbol)}</mml:mo>')
     mml = (f'<mml:math xmlns:mml="http://www.w3.org/1998/Math/MathML">{inner}</mml:math>').encode("utf-8") + b"\0"
     text = symbol.encode("utf-16-le") + b"\0\0"  # nur das Symbol als Ersatz – sonst nimmt OneNote den Text
     for _ in range(20):
@@ -5261,6 +5278,19 @@ class Mafs(ctk.CTk):
         # Leertaste: Brüche (2/3 -> ⅔) und übrige Fälle wie bisher
         if char == " ":
             token = self._typed.rsplit(" ", 1)[-1]
+            frac = _VAR_FRACTION.fullmatch(token) if auto else None
+            if frac and not (frac.group(1).replace(",", "").isdigit() and frac.group(2).replace(",", "").isdigit()):
+                num, den = frac.group(1), frac.group(2)
+                if process_name(user32.GetForegroundWindow()) in ONENOTE_APPS:
+                    # echter Bruch als Formel; Leertaste durchlassen, danach mitlöschen und hinter der Formel nachtippen
+                    self._typed, self._held = "", " "
+                    self.after(3000, self._release_held)
+                    self.after(20, lambda: self._insert_labeled_arrow(len(token) + 1, token, None,
+                                                                      inner=_mfrac(num, den)))
+                    return False
+                small = small_fraction(num, den)
+                if small:
+                    return self._emit(len(token), small + " ")
             symbol = SHORTCUTS.get(token) or ((unicode_fraction(token) or script_token(token)) if auto else None)
             if symbol:
                 return self._emit(len(token), symbol + " ")
@@ -5285,11 +5315,11 @@ class Mafs(ctk.CTk):
         self._script = script
         return True
 
-    def _insert_labeled_arrow(self, delete, symbol, label, waited=0):
+    def _insert_labeled_arrow(self, delete, symbol, label, waited=0, inner=None):
         """Getipptes löschen, Formel (Pfeil + Beschriftung) einfügen, Formel verlassen, Zwischenablage zurück."""
         # „)“ = Umschalt+9: solange Umschalt gedrückt ist, wäre Strg+V = Strg+Umschalt+V = „nur Text einfügen“
         if shift_pressed() and waited < 1000:
-            self.after(20, lambda: self._insert_labeled_arrow(delete, symbol, label, waited + 20))
+            self.after(20, lambda: self._insert_labeled_arrow(delete, symbol, label, waited + 20, inner))
             return
         try:
             backup = pyperclip.paste()
@@ -5297,7 +5327,7 @@ class Mafs(ctk.CTk):
             backup = None
         if delete:
             send_input(_tap(VK_BACK) * delete)
-        if not set_clipboard_mathml(symbol, label):
+        if not set_clipboard_mathml(symbol, label, inner):
             self._release_held()
             return True
         self.known_seq = user32.GetClipboardSequenceNumber()
