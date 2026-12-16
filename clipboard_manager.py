@@ -445,10 +445,11 @@ def set_clipboard_html(text, font="Calibri"):
 
 CF_MATHML = user32.RegisterClipboardFormatW("MathML")
 CF_MATHML_P = user32.RegisterClipboardFormatW("MathML Presentation")
-LABEL_ARROWS = {"<==>": "⟺", "==>": "⟹", "<==": "⟸", "-->": "⟶", "<--": "⟵", "<=>": "⇔", "=>": "⇒", "<=": "⇐", "->": "→", "<-": "←", "<->": "↔", "==": "=",
+LABEL_ARROWS = {"<==>": "⟺", "==>": "⟹", "<==": "⟸", "-->": "⟶", "<--": "⟵", "<=>": "⇔", "=>": "⇒", "<=": "⇐", "->": "→", "<-": "←", "<->": "↔", "==": "=", "=": "=",
                 "⇔": "⇔", "⇒": "⇒", "⇐": "⇐", "→": "→", "←": "←", "↔": "↔"}
 PLAIN_ARROWS = {"=>": "⇒", "<=>": "⇔", "==>": "⟹", "<==>": "⟺"}
-_LABEL_RE = re.compile(r"(<==>|==>|<==|-->|<--|<=>|<->|=>|<=|->|<-|==|[⇔⇒⇐→←↔⟹⟸⟺⟶⟵])\(([^()]{1,30})$")
+# „=(“ nur ohne Leerzeichen dazwischen (und nicht als Teil von <=, >=, != …): x = (a+b) bleibt normal
+_LABEL_RE = re.compile(r"(<==>|==>|<==|-->|<--|<=>|<->|=>|<=|->|<-|==|(?<![<>!:=])=|[⇔⇒⇐→←↔⟹⟸⟺⟶⟵])\(([^()]{1,30})$")
 
 
 def set_clipboard_mathml(symbol, label=None):
