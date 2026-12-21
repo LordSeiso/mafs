@@ -470,8 +470,11 @@ def small_fraction(num, den):
 PLAIN_ARROWS = {"=>": "⇒", "<=>": "⇔", "==>": "⟹", "<==>": "⟺"}
 # „=(“ nur ohne Leerzeichen dazwischen (und nicht als Teil von <=, >=, != …): x = (a+b) bleibt normal
 _LABEL_RE = re.compile(r"(<==>|==>|<==|-->|<--|<=>|<->|=>|<=|->|<-|==|(?<![<>!:=])=|[⇔⇒⇐→←↔⟹⟸⟺⟶⟵])\(([^()]{1,30})$")
-# „=>(“ … noch ohne „)“ – man schreibt gerade die Begründung
-_OPEN_LABEL_RE = re.compile(r"(<==>|==>|<==|-->|<--|<=>|<->|=>|<=|->|<-|==|(?<![<>!:=])=|[⇔⇒⇐→←↔⟹⟸⟺⟶⟵])\([^()]{0,30}$")
+# Quantoren wie in der Vorlesung: /A(a∈G) -> ⋀ mit „a∈G“ darunter, /E(x∈ℕ) -> ⋁
+_QUANT_RE = re.compile(r"/([AE])\(([^()]{1,40})$")
+QUANTORS = {"A": "⋀", "E": "⋁"}
+# „=>(“ … noch ohne „)“ – man schreibt gerade die Begründung (auch /A( und /E()
+_OPEN_LABEL_RE = re.compile(r"(/[AE]|<==>|==>|<==|-->|<--|<=>|<->|=>|<=|->|<-|==|(?<![<>!:=])=|[⇔⇒⇐→←↔⟹⟸⟺⟶⟵])\([^()]{0,30}$")
 
 
 ENCLOSE = {"\u20de": "box", "\u20dd": "circle"}  # Zeichen + umschließendes Zeichen -> Rahmen/Kreis
@@ -504,6 +507,23 @@ def enclosed_html(text):
                    f'{_html.escape(m.group(1))}</span>')
         pos = m.end()
     return "".join(out) + _html.escape(text[pos:])
+
+
+def quantor_mathml(symbol, label):
+    """⋀/⋁ groß mit der Variablen (z. B. „a,b∈M“) direkt darunter – wie an der Tafel."""
+    import html as _html
+    return (f'<mml:munder><mml:mo largeop="true" movablelimits="false">{_html.escape(symbol)}</mml:mo>'
+            f'{math_tokens(label)}</mml:munder>')
+
+
+def math_tokens(text):
+    """„a,b∈M“ -> <mi>a</mi><mo>,</mo>… (Buchstaben kursiv, Zeichen als Operatoren, wie OneNote selbst)."""
+    import html as _html
+    out = []
+    for tok in re.findall(r"\d+(?:[.,]\d+)?|[^\W\d_]|\S", text):
+        tag = "mn" if tok[0].isdigit() else "mi" if tok.isalpha() else "mo"
+        out.append(f"<mml:{tag}>{_html.escape(tok)}</mml:{tag}>")
+    return "<mml:mrow>" + "".join(out) + "</mml:mrow>"
 
 
 def set_clipboard_mathml(symbol, label=None, inner=None):
@@ -5280,6 +5300,22 @@ class Mafs(ctk.CTk):
             if conv != char and (group or char.isdigit()):
                 return self._emit(0, conv, script=self._script)
             self._script = None
+
+        # Quantor mit Variable darunter: /A(a∈G) -> ⋀ (OneNote: Formel; sonst ⋀ mit tiefgestellter Variable)
+        if char == ")" and auto:
+            q = _QUANT_RE.search(self._typed)
+            if q:
+                symbol, label = QUANTORS[q.group(1)], q.group(2).strip()
+                if process_name(user32.GetForegroundWindow()) not in ONENOTE_APPS:
+                    sub = label.translate(SUB_MAP)
+                    ok = all(c in mapping_keys(SUB_MAP) or c in " ,∈" for c in label)
+                    return self._emit(len(q.group(0)), symbol + (sub if ok else f"({label})"))
+                delete = len(q.group(0))
+                self._typed, self._held = "", ""
+                self.after(3000, self._release_held)
+                self.after(20, lambda: self._insert_labeled_arrow(delete + 1, symbol, None,
+                                                                  inner=quantor_mathml(symbol, label)))
+                return False
 
         # Pfeil mit Begründung darüber (nur OneNote): <=>(Def. 2.28) -> ⇔ mit „Def. 2.28“ darüber
         if char == ")" and auto:
