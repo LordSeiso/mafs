@@ -1,3 +1,18 @@
+## mafs 1.0.2
+
+- .gitignore entfernt
+- /in sofort zu ∈: /inf -> /oo, /int -> /Int, /inv -> /Inv
+- Text über = : =(Begründung) ohne Leerzeichen
+- Automatische Releases alle 3 Tage; release.py ohne persönliche Pfade
+- Brüche mit Variablen: a/b + Leertaste wird in OneNote zum echten Bruch, sonst klein (ˣ⁄₂)
+- Neues Symbol: Kleiner im Kasten (<⃞), Kürzel /slt
+- Kleiner im Kasten in OneNote als normal großes < mit Rahmen
+- Kasten- und Kreiszeichen: sauberes Einfügen per Kachel (auch in Word & Co.) und als Begründung über Pfeilen
+- Caps-Taste: eingefügtes Zeichen funktioniert jetzt auch in der Begründung über Pfeilen
+- Suche findet Punkt und Kreuz im Kasten unter Multiplikation
+- Stern wird beim Tippen zum Malpunkt
+- Neuer Menüpunkt Einstellungen: Caps-Taste, Malpunkt und Brüche einzeln an- und ausschaltbar
+
 ## mafs 1.0.1
 
 - .gitignore entfernt
