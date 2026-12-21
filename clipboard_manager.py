@@ -512,8 +512,8 @@ def enclosed_html(text):
 def quantor_mathml(symbol, label):
     """⋀/⋁ groß mit der Variablen (z. B. „a,b∈M“) direkt darunter – wie an der Tafel."""
     import html as _html
-    return (f'<mml:munder><mml:mo largeop="true" movablelimits="false">{_html.escape(symbol)}</mml:mo>'
-            f'{math_tokens(label)}</mml:munder>')
+    # Basis als <mi>: sonst macht OneNote daraus einen n-stelligen Operator mit leerem Kästchen ⬚
+    return f'<mml:munder><mml:mi>{_html.escape(symbol)}</mml:mi>{math_tokens(label)}</mml:munder>'
 
 
 def math_tokens(text):
