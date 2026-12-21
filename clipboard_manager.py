@@ -850,6 +850,7 @@ SYMBOL_NAMES = {
     "⊠": "Mal im Quadrat Quadrat Kreuz Verknüpfung Kasten Multiplikation im Kasten mal Kasten",
     "⊡": "Punkt im Quadrat Quadrat Punkt Verknüpfung Kasten Multiplikation im Kasten mal Kasten",
     "<\u20de": "kleiner im Kasten kleiner im Quadrat Quadrat Kasten Ordnung Relation",
+    ">\u20de": "größer im Kasten größer im Quadrat Quadrat Kasten Ordnung Relation",
     # weitere gängige Zeichen
     "ℂ": "komplexe Zahlen", "ℙ": "Primzahlen", "∀": "für alle Allquantor", "∃": "existiert Existenzquantor",
     "∄": "existiert nicht", "∧": "und Konjunktion", "∨": "oder Disjunktion", "⊕": "exklusives oder xor",
@@ -963,7 +964,7 @@ SHORTCUTS = {
     "/rho": "ρ", "/sigma": "σ", "/tau": "τ", "/phi": "φ", "/chi": "χ", "/psi": "ψ", "/omega": "ω",
     "/Gamma": "Γ", "/Delta": "Δ", "/Theta": "Θ", "/Lambda": "Λ", "/Pi": "Π", "/Sigma": "Σ", "/Phi": "Φ",
     "/Psi": "Ψ", "/Omega": "Ω", "/otilde": "∼\u20dd", "/sim": "∼",
-    "/splus": "⊞", "/sminus": "⊟", "/stimes": "⊠", "/sdot": "⊡", "/slt": "<\u20de",
+    "/splus": "⊞", "/sminus": "⊟", "/stimes": "⊠", "/sdot": "⊡", "/slt": "<\u20de", "/sgt": ">\u20de",
 }
 SHORTCUT_OF = {}
 for _key, _symbol in SHORTCUTS.items():
